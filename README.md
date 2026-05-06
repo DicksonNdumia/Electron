@@ -68,32 +68,32 @@ To execute this script, add electron . to the start command in the scripts field
 npm run start
 ```
 
-### then Created a simple html document
+### then Created a simple HTML document
 
 ```html
 <!DOCTYPE html>
-<html>
-  <head>
-    <meta charset="UTF-8" />
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
     <!-- https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP -->
     <meta
-      http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'"
+            http-equiv="Content-Security-Policy"
+            content="default-src 'self'; script-src 'self'"
     />
     <meta
-      http-equiv="X-Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'"
+            http-equiv="content-security-policy"
+            content="default-src 'self'; script-src 'self'"
     />
     <title>Hello from Electron renderer!</title>
-  </head>
-  <body>
-    <h1>Hello from Electron renderer!</h1>
-    <p>👋</p>
-  </body>
+</head>
+<body>
+<h1>Hello from Electron renderer!</h1>
+<p>👋</p>
+</body>
 </html>
 ```
 
-### Loading up the html to create the desktop window
+### Loading up the HTML to create the desktop window
 
 ```js
 const { app, BrowserWindow } = require("electron/main");
@@ -180,3 +180,45 @@ They behave like web pages and can load:
 
 Next step: Learn how to enable secure communication between
 the main process and renderer process.
+
+
+### Preload
+To bridge Electron's different process types together, 
+we will need to use a special script called a preload.
+- Add a new preload.js script that exposes selected properties of Electron's process.
+versions object to the renderer process in a versions global variable.
+
+```js
+const { contextBridge } = require('electron')
+
+contextBridge.exposeInMainWorld('versions', {
+  node: () => process.versions.node,
+  chrome: () => process.versions.chrome,
+  electron: () => process.versions.electron
+  // we can also expose variables, not just functions
+})
+```
+
+```js
+main.js
+
+const { app, BrowserWindow } = require('electron')
+
+const path = require('node:path')
+
+const createWindow = () => {
+  const win = new BrowserWindow({
+    width: 800,
+    height: 600,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js')
+    }
+  })
+
+  win.loadFile('index.html')
+}
+
+app.whenReady().then(() => {
+  createWindow()
+})
+```
